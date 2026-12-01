@@ -1,0 +1,365 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>AXIS-X6 Digital Twin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#080c12;--p:#0d141d;--l:#1b2736;--c:#00e5ff;--t:#b9c7d6;--d:#6b7f94;--r:#ff3b3b;--o:#ffa726;--g:#35e08a}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--t);font:11px/1.4 ui-monospace,Menlo,Consolas,monospace}
+#app{display:grid;grid-template-rows:42px 1fr;height:100%;padding-top:env(safe-area-inset-top,0)}
+header{display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--l);background:var(--p)}
+header h1{font-size:14px;margin:0;color:var(--c);letter-spacing:2px}header small{color:var(--d)}
+.chip{margin-left:auto;display:flex;gap:6px}.chip span{border:1px solid var(--l);padding:2px 8px;border-radius:2px;color:var(--g)}
+main{display:grid;grid-template-columns:290px 1fr 330px;min-height:0}
+aside{overflow:auto;overscroll-behavior:contain;background:var(--p);padding:8px;border:solid var(--l);border-width:0 1px}
+section{border:1px solid var(--l);margin-bottom:8px;padding:7px;background:#0a1018}
+h2{font-size:10px;letter-spacing:1.5px;margin:0 0 6px;color:var(--c);font-weight:600}
+#vp{position:relative;min-width:0}canvas{display:block;width:100%;height:100%}
+.b{background:#122030;color:var(--t);border:1px solid #28405a;padding:4px 7px;font:inherit;cursor:pointer;border-radius:2px}.b:hover{border-color:var(--c);color:#fff}.b.on{background:#0b3a46;border-color:var(--c);color:var(--c)}
+.row{display:flex;gap:4px;flex-wrap:wrap;margin:3px 0;align-items:center}.row>*{flex:1}
+input[type=range]{width:100%;accent-color:var(--c);margin:2px 0}
+select{background:#060a10;color:var(--t);border:1px solid #28405a;font:inherit;padding:3px}input,textarea{background:#060a10;color:var(--t);border:1px solid #28405a;font:inherit;padding:3px;width:100%}textarea{height:92px;resize:vertical}
+.jh,.kv{display:flex;justify-content:space-between}.jh span,.kv b{color:#fff;font-weight:400}.jm{display:flex;gap:5px;align-items:center;color:var(--d);font-size:9px}
+.bar{flex:1;height:3px;background:var(--l);position:relative}.bar i{position:absolute;top:-3px;width:3px;height:9px;background:var(--c)}
+#cam{position:absolute;top:8px;left:8px;display:flex;gap:4px}#cam .b{background:#0d141dcc}
+#estop{background:#b00;color:#fff;font-weight:700;font-size:13px;border:2px solid #f66;padding:10px;width:100%;letter-spacing:2px}
+#warn{position:absolute;left:0;right:0;top:44px;text-align:center;color:#fff;background:#c00d;padding:6px;display:none;font-weight:700;letter-spacing:2px}
+#boot{position:absolute;inset:0;background:#080c12;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;color:var(--c);z-index:5;transition:opacity .6s}
+#boot div{opacity:.4}#boot div.k{opacity:1}
+.ok{color:var(--g)}.bad{color:var(--r)}.wn{color:var(--o)}
+#pts div{display:flex;gap:3px;margin:2px 0}#pts input{flex:2}#pts button{flex:1}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:60vh auto auto}aside{border-width:1px 0}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body><div id="app">
+<header><h1>AXIS-X6</h1><small>3-DOF / 2-LINK ROBOT ARM DIGITAL TWIN</small>
+<div class="chip"><span id="cReady">SYSTEM READY</span><span id="cServo">SERVO ONLINE</span><span id="cSafe">SAFETY CLEAR</span><span id="cWs">CONTROLLER OFFLINE</span></div></header>
+<main>
+<aside>
+<section><h2>ROBOT INFORMATION (SIMULATED SPECS)</h2>
+<div class="kv"><span>MODEL</span><b>AXIS-X6</b></div><div class="kv"><span>DOF</span><b>3 (2 links)</b></div><div class="kv"><span>REACH</span><b>~1.1 m</b></div><div class="kv"><span>PAYLOAD</span><b>20 kg</b></div><div class="kv"><span>CONTROL</span><b>POSITION / JOINT</b></div><div class="kv"><span>SIMULATION</span><b class="ok">ACTIVE</b></div></section>
+<section><h2>MODE</h2><div class="row" id="modes"></div></section>
+<section><h2>JOINT CONTROL</h2><div id="joints"></div></section>
+<section><h2>GRIPPER</h2><input type="range" id="grip" min="0" max="100" value="0"><div class="kv"><span>0% OPEN</span><b id="gv">0%</b><span>100% CLOSED</span></div>
+<div class="row"><button class="b" id="gOpen">GRIPPER OPEN</button><button class="b" id="gClose">GRIPPER CLOSE</button></div></section>
+<section><h2>MOTION</h2>
+<div class="kv"><span>SPEED</span><b id="spv">40%</b></div><input type="range" id="sp" min="1" max="100" value="40">
+<div class="kv"><span>ACCELERATION</span><b id="acv">300</b></div><input type="range" id="ac" min="40" max="900" value="300">
+<div class="kv"><span>DECELERATION</span><b id="dcv">4</b></div><input type="range" id="dc" min="1" max="10" step=".5" value="4">
+<div class="kv"><span>PAYLOAD (kg)</span><b id="plv">2.5</b></div><input type="range" id="pl" min="0" max="20" step=".5" value="2.5"></section>
+<button id="estop">EMERGENCY STOP</button><div class="row"><button class="b" id="rst">RESET SAFETY</button></div>
+</aside>
+<div id="vp"><div id="cam"></div><div id="warn"></div>
+<div id="boot"></div></div>
+<aside>
+<section><h2>JOINT ANGLES</h2><div id="tJ"></div></section>
+<section><h2>END EFFECTOR (FORWARD KINEMATICS)</h2><div id="tE"></div></section>
+<section><h2>SYSTEM</h2><div class="kv"><span>FPS</span><b id="fps">0</b></div><div class="kv"><span>CONTROL MODE</span><b id="sM">MANUAL</b></div><div class="kv"><span>SERVO</span><b id="sS">ONLINE</b></div><div class="kv"><span>SAFETY</span><b id="sF">CLEAR</b></div><div class="kv"><span>PROGRAM</span><b id="sP">IDLE</b></div><div class="kv"><span>CYCLES</span><b id="sC">0</b></div></section>
+<section><h2>INVERSE KINEMATICS</h2><div class="row"><input id="ix" value="650"><input id="iy" value="150"><input id="iz" value="500"></div><div class="kv"><span>TARGET X / Y / Z (mm)</span></div>
+<div class="row"><button class="b" id="solve">SOLVE IK</button></div><div id="ikS" class="kv"><span>STATUS</span><b>-</b></div><div class="kv"><span>DISTANCE</span><b id="dist">-</b></div></section>
+<section><h2>VISUALS</h2><div class="row"><button class="b" id="tShow">SHOW TRAJ</button><button class="b" id="tHide">HIDE TRAJ</button><button class="b" id="tClr">CLEAR TRAJ</button></div><div class="row"><button class="b on" id="ws">WORKSPACE ON/OFF</button><button class="b" id="lClr">CLEAR LINES</button></div><label style="display:block;color:var(--d)"><input type="checkbox" id="ac2" style="width:auto"> auto-clear lines on each new command</label></section>
+<section><h2>ENVIRONMENT</h2><div class="row"><select id="oType"></select><button class="b" id="oAdd">ADD OBJECT</button></div><div class="row"><button class="b" id="oRnd">ADD 6 RANDOM</button><button class="b" id="oClr">CLEAR OBJECTS</button></div><div id="sel" class="kv"><span>SELECTED</span><b>click object</b></div></section>
+<section><h2>TEACH POINTS</h2><div class="row"><button class="b" id="save">SAVE POINT</button></div><div id="pts"></div></section>
+<section><h2>PROGRAM</h2><textarea id="prog" spellcheck="false">MOVE P1
+MOVE P2
+GRIP CLOSE
+WAIT 0.5
+MOVE P3
+GRIP OPEN
+MOVE P1</textarea><div class="row"><button class="b" id="run">RUN</button><button class="b" id="pause">PAUSE</button><button class="b" id="stop">STOP</button><button class="b" id="reset">RESET</button></div><div class="kv"><span>CURRENT</span><b id="cur">-</b></div></section>
+<section><h2>AI COMMAND INTERFACE - LOCAL DEMO (RULE-BASED)</h2><input id="cmd" placeholder="Command the robot..."><div id="chips" style="margin-top:6px"></div><div id="cmdOut" style="margin-top:6px;color:var(--d)"><div>type help for commands</div></div></section>
+<section><h2>MOTOR DATA - SIMULATED</h2><div id="tq"></div></section>
+<section><h2>DIAGNOSTICS</h2><div class="kv"><span>THREE.JS</span><b id="dV">-</b></div><div class="kv"><span>RENDERER</span><b id="dR">-</b></div></section>
+</aside></main></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const $=s=>document.querySelector(s),D=Math.PI/180,wait=ms=>new Promise(r=>setTimeout(r,ms));
+const LIM=[[-180,180],[-100,100],[-135,135],[-180,180],[-120,120],[-180,180]],AX=['y','x','x','y','x','y'];
+const NM=['J1 BASE','J2 SHOULDER','J3 ELBOW','J4 WRIST 1','J5 WRIST 2','J6 TOOL'],HOME=[0,-20,50,0,0,0];
+$('#dV').textContent='r'+THREE.REVISION;
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){$('#boot').innerHTML='<div class="k bad">WebGL unavailable: '+e.message+'</div>';throw e}
+$('#dR').textContent='WebGL OK';$('#dR').className='ok';
+const vp=$('#vp');vp.prepend(renderer.domElement);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x070b11);scene.fog=new THREE.Fog(0x070b11,6,14);
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.5;
+const camera=new THREE.PerspectiveCamera(42,1,.05,50),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.495;
+// Viewport stays idle (no wheel capture) until you click it, so the side panels scroll normally.
+controls.enableZoom=false;const hint=document.createElement('div');hint.style.cssText='position:absolute;bottom:8px;left:8px;color:#6b7f94;font-size:10px;pointer-events:none';const HT='CLICK VIEWPORT TO ENABLE WHEEL ZOOM';hint.textContent=HT;vp.append(hint);
+renderer.domElement.addEventListener('pointerdown',()=>{controls.enableZoom=true;hint.textContent='WHEEL ZOOM ACTIVE (move mouse out to scroll panels)'});
+renderer.domElement.addEventListener('pointerleave',()=>{controls.enableZoom=false;hint.textContent=HT});
+const VIEWS={FRONT:[0,.8,3.4],SIDE:[3.4,.8,0],TOP:[0,4.2,.01],ISO:[2.4,1.9,2.6]},TGT=new THREE.Vector3(.2,.6,0);
+function view(n){camera.position.set(...VIEWS[n]);controls.target.copy(TGT);controls.update()}
+for(const n of [...Object.keys(VIEWS),'RESET']){const b=document.createElement('button');b.className='b';b.textContent=n;b.onclick=()=>view(n==='RESET'?'ISO':n);$('#cam').append(b)}view('ISO');
+function resize(){const w=vp.clientWidth,h=vp.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(vp);resize();
+// ---------- environment ----------
+const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,2);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-3,right:3,top:3,bottom:-3,far:14});key.shadow.bias=-.0004;scene.add(key,new THREE.HemisphereLight(0x8aa4c8,0x101820,.5));
+const blue=new THREE.PointLight(0x00b8ff,12,5);blue.position.set(-1.2,1.4,1.2);scene.add(blue);
+const M=(c,m=.8,r=.35)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const mBody=M(0x28313f),mLight=M(0xaab4c2,.9,.3),mDark=M(0x0e1218,.6,.5),mGlow=new THREE.MeshStandardMaterial({color:0x00e5ff,emissive:0x00e5ff,emissiveIntensity:2});
+function add(p,g,m,x=0,y=0,z=0,rz=0){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=o.receiveShadow=true;p.add(o);return o}
+const cyl=(r,h,s=40)=>new THREE.CylinderGeometry(r,r,h,s),box=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
+const floor=add(scene,new THREE.CircleGeometry(8,64),M(0x0c1118,.3,.7));floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+scene.add(new THREE.GridHelper(8,40,0x00a5c0,0x16222f),new THREE.AxesHelper(.5));
+const ring=add(scene,new THREE.RingGeometry(1.5,1.55,64),new THREE.MeshBasicMaterial({color:0xffa726,side:2}),0,.003,0);ring.rotation.x=-Math.PI/2;ring.castShadow=false;
+add(scene,box(.7,.4,1),M(0x303a48,.5,.5),.8,.2,0);add(scene,box(.7,.02,1),M(0x56677c,.7,.3),.8,.41,0);
+// Table B (opposite side of the robot, -X)
+add(scene,box(.7,.4,1),M(0x303a48,.5,.5),-.8,.2,0);add(scene,box(.7,.02,1),M(0x2f6f86,.7,.3),-.8,.41,0);
+add(scene,box(.5,1,.4),M(0x1a222d,.5,.5),-1.3,.5,-1.1);add(scene,cyl(.05,.12),new THREE.MeshStandardMaterial({color:0xff7a00,emissive:0xff7a00,emissiveIntensity:1.5}),-1.3,1.06,-1.1);
+for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.4;add(scene,cyl(.03,.9,8),M(0xffc400,.3,.5),Math.cos(a)*1.8,.45,Math.sin(a)*1.8)}
+// ---------- robot: hierarchical kinematic chain  base>j1>j2>j3>j4>j5>j6>tool ----------
+const robot=new THREE.Group();scene.add(robot);
+add(robot,cyl(.3,.06),mDark,0,.03,0);add(robot,cyl(.22,.22),mBody,0,.17,0);
+for(let i=0;i<8;i++){const a=i*Math.PI/4;add(robot,cyl(.012,.02,8),mLight,Math.cos(a)*.26,.07,Math.sin(a)*.26)}
+const j1=new THREE.Group();j1.position.y=.28;robot.add(j1);
+add(j1,cyl(.2,.1),mLight,0,.05,0);add(j1,cyl(.17,.18),mBody,0,.19,0);add(j1,cyl(.14,.38,40),mBody,0,.25,0).rotation.z=Math.PI/2;add(j1,cyl(.145,.02),mGlow,.2,.25,0,Math.PI/2);add(j1,cyl(.145,.02),mGlow,-.2,.25,0,Math.PI/2);
+const j2=new THREE.Group();j2.position.y=.25;j1.add(j2);
+add(j2,new THREE.CapsuleGeometry(.09,.42,8,24),mLight,0,.3,0);add(j2,cyl(.1,.06),mDark,0,.12,0);
+add(j2,new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,.1,-.1),new THREE.Vector3(0,.3,-.16),new THREE.Vector3(0,.55,-.11)]),24,.012,6),mDark);
+const j3=new THREE.Group();j3.position.y=.6;j2.add(j3);
+add(j3,cyl(.12,.3),mBody,0,0,0,Math.PI/2);add(j3,cyl(.123,.02),mGlow,.16,0,0,Math.PI/2);
+add(j3,new THREE.CapsuleGeometry(.07,.28,8,24),mLight,0,.26,0);
+const j4=new THREE.Group();j4.position.y=.5;j3.add(j4);add(j4,cyl(.055,.04),mDark,0,0,0);
+const j5=new THREE.Group();j5.position.y=0;j4.add(j5);   // no wrist: j4/j5/j6 are fixed mounts; gripper is held vertical by a passive parallel linkage
+const j6=new THREE.Group();j6.position.y=0;j5.add(j6);add(j6,cyl(.05,.03),mLight,0,.015,0);add(j6,box(.12,.04,.05),mDark,0,.05,0);
+const fing=[-1,1].map(s=>{const f=new THREE.Group();j6.add(f);add(f,box(.015,.09,.04),mLight,0,.115,0);add(f,box(.008,.03,.04),mDark,-s*.006,.14,0);return f}),SH=new THREE.Vector3(0,.53,0);
+const tcp=new THREE.Object3D();tcp.position.y=.14;j6.add(tcp);
+const J=[j1,j2,j3,j4,j5,j6];
+// ---------- state ----------
+const q=HOME.slice(),tq=HOME.slice(),vel=Array(6).fill(0),V=new THREE.Vector3();let g=0,tg=0,enabled=false,estop=false,stopped=false,paused=false,running=false,auto=false,mode='MANUAL',cycles=0,held=null,payload=2.5,sp=40,acc=300,dec=4,fps=0;
+const applyQ=a=>{a.forEach((v,i)=>J[i].rotation[AX[i]]=v*D);J[3].rotation.y=0;J[5].rotation.y=0;J[4].rotation.x=(180-a[1]-a[2])*D};  // passive linkage keeps the gripper pointing down
+const tcpPos=(o=V)=>{robot.updateMatrixWorld(true);return tcp.getWorldPosition(o)};
+// ---------- inverse kinematics (3 joints, 2 links) ----------
+// J1 = base yaw, J2 = shoulder, J3 = elbow. Gripper stays vertical (parallel linkage), so the wrist point is the target
+// raised by the tool length. Yaw = atan2(x,z); the rest is a planar 2-link problem solved with the law of cosines.
+// Two elbow solutions exist; the first one that respects the joint limits is used. Unreachable targets fail cleanly.
+function solveIK(T){const L1=.6,L2=.5,Lt=.14,r=Math.hypot(T.x,T.z),h=T.y+Lt-SH.y,d=Math.hypot(r,h),bad={a:q.slice(),err:1};
+ if(d>L1+L2-.002||d<Math.abs(L1-L2)+.002)return bad;
+ const yaw=r<1e-4?q[0]:Math.atan2(T.x,T.z)/D,phi=Math.atan2(r,h),al=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d))));
+ for(const k of [-1,1]){const t2=phi+k*al,er=L1*Math.sin(t2),eh=L1*Math.cos(t2),t3=Math.atan2(r-er,h-eh)-t2,a2=t2/D,a3=((t3/D+540)%360)-180;
+  if(yaw>=LIM[0][0]&&yaw<=LIM[0][1]&&a2>=LIM[1][0]&&a2<=LIM[1][1]&&a3>=LIM[2][0]&&a3<=LIM[2][1])return{a:[yaw,a2,a3,0,0,0],err:0}}
+ return bad}
+// ---------- target marker, trajectory, workspace ----------
+const tm=new THREE.Mesh(new THREE.SphereGeometry(.03,16,16),new THREE.MeshBasicMaterial({color:0xff2d95}));tm.visible=false;scene.add(tm);
+const tl=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xff2d95}));tl.visible=false;scene.add(tl);
+const TN=2000,tp=new Float32Array(TN*3);let tc=0,tShow=true;const tg2=new THREE.BufferGeometry();tg2.setAttribute('position',new THREE.BufferAttribute(tp,3));tg2.setDrawRange(0,0);
+const traj=new THREE.Line(tg2,new THREE.LineBasicMaterial({color:0x00e5ff}));traj.frustumCulled=false;scene.add(traj);
+const wsM=new THREE.Mesh(new THREE.SphereGeometry(1.1,40,24),new THREE.MeshBasicMaterial({color:0x00b8ff,transparent:true,opacity:.06,depthWrite:false,wireframe:false}));wsM.position.copy(SH);scene.add(wsM);
+// ---------- objects ----------
+const objs=[];let sel=null;const TOP=.42;
+// Object catalog: [geometry factory, half-height]. Names are "<colour> <type>" so commands can address them.
+const PAL=[['red',0xd62828],['green',0x2a9d3f],['blue',0x2860d6],['yellow',0xf2c500],['orange',0xf77f00],['purple',0x7b2cbf],['white',0xe8e8e8],['black',0x222222],['pink',0xff5fa2],['cyan',0x00bcd4],['brown',0x8b5a2b]],V2=a=>a.map(([x,y])=>new THREE.Vector2(x,y));
+const OT={box:[()=>box(.08,.08,.08),.04],cylinder:[()=>cyl(.04,.1,24),.05],sphere:[()=>new THREE.SphereGeometry(.04,24,16),.04],book:[()=>box(.14,.03,.1),.015],
+ bottle:[()=>new THREE.LatheGeometry(V2([[0,-.08],[.03,-.08],[.03,.02],[.012,.05],[.012,.08],[0,.08]]),24),.08],tin:[()=>cyl(.033,.11,24),.055],cup:[()=>new THREE.CylinderGeometry(.04,.03,.08,24),.04],
+ brick:[()=>box(.12,.06,.06),.03],block:[()=>box(.06,.06,.1),.03],plate:[()=>box(.12,.01,.1),.005],pipe:[()=>cyl(.02,.12,16),.06],cone:[()=>new THREE.ConeGeometry(.04,.1,24),.05],
+ part:[()=>new THREE.LatheGeometry(V2([[.015,-.03],[.04,-.03],[.04,.03],[.015,.03],[.015,-.03]]),24),.03]};
+function mk(type,x,z,cn){const[gf,h]=OT[type];let hex,met=.15,rough=.55;
+ if(type==='plate'){cn='steel';hex=0x9aa5b1;met=.95;rough=.25}else if(type==='block'){cn='wooden';hex=0xb07a45}else{const c=PAL.find(p=>p[0]===cn)||PAL[Math.random()*PAL.length|0];cn=c[0];hex=c[1]}
+ const base=cn+' '+type,n=objs.filter(o=>o.userData.base===base).length,mat=M(hex,met,rough);mat.side=THREE.DoubleSide;
+ const o=add(scene,gf(),mat,x,TOP+h,z);o.userData={h,type,color:cn,base,name:base+(n?' '+(n+1):'')};objs.push(o);return o}
+// Table A (+X): red box, green cylinder, blue sphere, orange book, white bottle. Table B (-X): yellow cylinder, wooden block, steel plate, purple cup.
+mk('box',.9,-.3,'red');mk('cylinder',.9,-.1,'green');mk('sphere',.9,.1,'blue');mk('book',.9,.3,'orange');mk('bottle',.65,-.2,'white');
+mk('cylinder',-.9,-.1,'yellow');mk('block',-.9,.1);mk('plate',-.65,0);mk('cup',-.65,.25,'purple');
+Object.keys(OT).forEach(k=>$('#oType').add(new Option(k.toUpperCase(),k)));
+const spawn=(type,cn)=>{const h=OT[type][1],a=objs.filter(o=>o.position.x>0).length,s=a<=objs.length-a?1:-1,p=freeSlot(s,h)||freeSlot(-s,h);if(!p)throw 'both tables are full';return mk(type,p.x,p.z,cn)};
+$('#oAdd').onclick=()=>{try{spawn($('#oType').value)}catch(e){}};$('#oRnd').onclick=()=>{const k=Object.keys(OT);try{for(let i=0;i<6;i++)spawn(k[Math.random()*k.length|0])}catch(e){}};
+$('#oClr').onclick=()=>{if(held)held=null;objs.splice(0).forEach(o=>{o.parent.remove(o);o.geometry.dispose();o.material.dispose()});sel=null};
+const ray=new THREE.Raycaster();let dn=null;renderer.domElement.onpointerdown=e=>dn=[e.clientX,e.clientY];
+renderer.domElement.onpointerup=e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>4)return;const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const h=ray.intersectObjects(objs,false)[0];sel=h?h.object:null};
+// ---------- UI build ----------
+for(const m of ['MANUAL','AUTO','TEACH','PROGRAM']){const b=document.createElement('button');b.className='b';b.textContent=m;b.dataset.m=m;b.onclick=()=>setMode(m);$('#modes').append(b)}
+LIM.forEach(([lo,hi],i)=>{const d=document.createElement('div');d.innerHTML=`<div class="jh"><b>${NM[i]}</b><span id="jv${i}"></span></div><input type="range" id="js${i}" min="${lo}" max="${hi}" step=".5" value="${HOME[i]}"><div class="jm"><span>${lo}°</span><div class="bar"><i id="jb${i}"></i></div><span>${hi}°</span></div>`;$('#joints').append(d);$('#js'+i).oninput=e=>{if(enabled&&!estop)tq[i]=+e.target.value}});
+$('#tJ').innerHTML=NM.map((n,i)=>`<div class="kv"><span>${n}</span><b id="tj${i}"></b></div>`).join('');
+$('#tE').innerHTML=['X','Y','Z','ROLL','PITCH','YAW'].map(n=>`<div class="kv"><span>${n}</span><b id="te${n}"></b></div>`).join('');
+$('#tq').innerHTML=NM.map((n,i)=>`<div class="kv"><span>${n.split(' ')[0]} TORQUE / TEMP / SPEED</span><b id="tt${i}"></b></div>`).join('');
+const bind=(id,f)=>$(id).oninput=e=>f(+e.target.value);
+bind('#sp',v=>{sp=v;$('#spv').textContent=v+'%'});bind('#ac',v=>{acc=v;$('#acv').textContent=v});bind('#dc',v=>{dec=v;$('#dcv').textContent=v});bind('#pl',v=>{payload=v;$('#plv').textContent=v});
+const setGrip=v=>{if(enabled&&!estop){tg=v;$('#grip').value=v*100}};bind('#grip',v=>setGrip(v/100));$('#gOpen').onclick=()=>setGrip(0);$('#gClose').onclick=()=>setGrip(1);
+$('#ws').onclick=e=>{wsM.visible=!wsM.visible;e.target.classList.toggle('on',wsM.visible)};
+$('#tShow').onclick=()=>{tShow=true};$('#tHide').onclick=()=>{tShow=false};const clearLines=()=>{tc=0;tg2.setDrawRange(0,0);tm.visible=tl.visible=false;$('#dist').textContent='-'};$('#tClr').onclick=()=>{tc=0;tg2.setDrawRange(0,0)};$('#lClr').onclick=clearLines;
+// ---------- motion helpers ----------
+const arrived=()=>q.every((v,i)=>Math.abs(v-tq[i])<.3)&&Math.abs(g-tg)<.02;
+async function done(){while(!arrived()){await wait(30);if(estop||stopped)throw 'stop';while(paused&&!stopped)await wait(60)}}
+const w2d=p=>[p.x*1000,p.z*1000,p.y*1000];
+async function goXYZ(p,out=true){tm.position.copy(p);tm.visible=tl.visible=true;const r=solveIK(p),st=$('#ikS b');
+ const far=p.distanceTo(SH)>1.15;
+ if(r.err<.005&&!far){st.textContent='IK SOLVED';st.className='ok';r.a.forEach((v,i)=>tq[i]=v);await done();return true}
+ st.textContent=far?'OUT OF WORKSPACE':'IK FAILED';st.className='bad';return false}
+$('#solve').onclick=()=>{if(enabled&&!estop)goXYZ(new THREE.Vector3(+$('#ix').value/1000,+$('#iz').value/1000,+$('#iy').value/1000)).catch(()=>{})};
+const goHome=async()=>{HOME.forEach((v,i)=>tq[i]=v);tg=0;$('#grip').value=0;await done()};
+// ---------- teach & program ----------
+const pts=[{n:'P1',q:[0,-25,60,0,-35,0],g:0},{n:'P2',q:[40,10,70,0,-80,0],g:0},{n:'P3',q:[-40,10,70,0,-80,0],g:1}];
+function drawPts(){$('#pts').innerHTML='';pts.forEach((p,i)=>{const d=document.createElement('div');d.innerHTML=`<input value="${p.n}"><button class="b">MOVE</button><button class="b">DEL</button>`;const[inp,mv,dl]=d.children;inp.onchange=()=>p.n=inp.value.trim().toUpperCase();mv.onclick=()=>{if(enabled&&!estop){p.q.forEach((v,k)=>tq[k]=v);tg=p.g}};dl.onclick=()=>{pts.splice(i,1);drawPts()};$('#pts').append(d)})}drawPts();
+$('#save').onclick=()=>{pts.push({n:'P'+(pts.length+1),q:q.map(v=>+v.toFixed(1)),g:tg});drawPts()};
+async function run(){if(running||!enabled)return;running=true;stopped=false;const L=$('#prog').value.split('\n').map(s=>s.trim()).filter(Boolean);
+ try{for(const l of L){$('#cur').textContent=l;const[c,a]=l.toUpperCase().split(/\s+/);
+  if(c==='MOVE'){const p=pts.find(x=>x.n===a);if(p){p.q.forEach((v,k)=>tq[k]=v);tg=p.g}await done()}
+  else if(c==='WAIT'){const t=Date.now()+parseFloat(a||0)*1000;while(Date.now()<t){await wait(30);if(estop||stopped)throw 'stop'}}
+  else if(c==='GRIP'){tg=a==='CLOSE'?1:0;$('#grip').value=tg*100;await done()}}cycles++}catch(e){}
+ running=false;$('#cur').textContent=stopped||estop?'STOPPED':'DONE'}
+$('#run').onclick=run;$('#pause').onclick=()=>{paused=!paused};$('#stop').onclick=()=>{stopped=true;auto=false;paused=false};$('#reset').onclick=async()=>{stopped=true;auto=false;await wait(120);if(!estop)goHome().catch(()=>{});$('#cur').textContent='-'};
+async function setMode(m){mode=m;auto=false;if(m!=='AUTO'){stopped=m==='MANUAL'?true:stopped}
+ if(m==='AUTO'){stopped=false;auto=true;while(auto&&mode==='AUTO'&&!estop){await run();await wait(300)}}if(m==='PROGRAM')run()}
+// ---------- local command interface (rule based, no LLM) ----------
+// Rule-based command interpreter (no LLM). Clauses split on "then"/";" and run in order.
+// Pick/place grammar: <verb> <object> [to|on|at <zone | object | x.. y.. [z..]>]. Zones: left right front back center.
+const zone={center:[.8,0],middle:[.8,0],left:[.8,-.3],right:[.8,.3],front:[.6,0],back:[1,0]},ZN=Object.keys(zone),coordRe=/\bx\s*(-?\d+\.?\d*)\D+?\by\s*(-?\d+\.?\d*)(?:\D+?\bz\s*(-?\d+\.?\d*))?/;
+const CH=['move all books and bottles to table b','swap the red box and the yellow cylinder','move the yellow cylinder from table b to table a','add 2 yellow books','remove the red box','move all objects to the other table','bring everything back','pick the red box and place it on the other table','pick the red box and place it on the blue sphere','move the green cylinder to the left','pick the blue sphere then place it at x 700 y 150','stack all objects','line up objects','scan the table','hover over the red box','wave','rotate base 45','clear lines','where is the red box','go home'];
+const slots=s=>[.9,.65].flatMap(x=>[-.3,-.1,.1,.3].map(z=>[s*x,z]));
+const freeSlot=(side,h,self)=>{const S=slots(side).find(([x,z])=>!objs.some(k=>k!==self&&k.position.y>.3&&Math.hypot(k.position.x-x,k.position.z-z)<.09));return S?new THREE.Vector3(S[0],TOP+h,S[1]):null};
+const need=v=>{if(!v)throw 'destination table full';return v};
+const sideTxt=s=>/table\s*(2|b)\b|\bb table|second table|behind/.test(s)?-1:/table\s*(1|a)\b|first table|\ba table/.test(s)?1:0;
+const sideOf=(s,ob)=>sideTxt(s)||(/\b(other|opposite|across|far)\b/.test(s)?(ob&&ob.getWorldPosition(new THREE.Vector3()).x<0?1:-1):1);
+const BULKW=/\b(all|every|everything|both|each|books|bottles|cups|bricks|blocks|plates|pipes|cones|parts|boxes|cylinders|spheres|tins|cans|objects|things|items)\b/;
+const log=s=>{const d=$('#cmdOut');d.insertAdjacentHTML('afterbegin','<div>'+s+'</div>');while(d.children.length>7)d.lastChild.remove()};
+CH.forEach(c=>{const b=document.createElement('button');b.className='b';b.textContent=c;b.style.cssText='text-align:left;margin:2px 0;display:block;width:100%;font-size:10px';b.onclick=()=>runCmd(c);$('#chips').append(b)});
+// Object lookup by colour and/or type words ("the yellow cylinder", "books", "steel plate").
+const COL=PAL.map(p=>p[0]).concat(['steel','wooden','silver','grey','gray']),TY={box:/\b(box|boxes|cube)\b/,cylinder:/\bcyl(inder)?s?\b/,sphere:/\b(sphere|ball)s?\b/,book:/\bbooks?\b/,bottle:/\bbottles?\b/,tin:/\b(tins?|cans)\b/,cup:/\bcups?\b/,brick:/\bbricks?\b/,block:/\b(blocks?|wood)\b/,plate:/\b(plates?|sheets?)\b/,pipe:/\b(pipes?|tubes?)\b/,cone:/\bcones?\b/,part:/\b(parts?|gears?|flanges?)\b/};
+function score(o,t){const cs=COL.filter(c=>new RegExp('\\b'+c+'\\b').test(t)),ts=Object.keys(TY).filter(k=>TY[k].test(t));if(!cs.length&&!ts.length)return null;let s=0;for(const c of cs)s+=(o.userData.color===c||(/silver|gr[ae]y/.test(c)&&o.userData.color==='steel'))?2:-3;for(const k of ts)s+=o.userData.type===k?2:-3;return s}
+function findObj(t){let b=null,bs=0;for(const o of objs){const s=score(o,t);if(s!=null&&s>bs){bs=s;b=o}}return b}
+const findAll=t=>objs.filter(o=>{const s=score(o,t);return s==null||s>0});
+const mv=async p=>{if(!await goXYZ(p))throw ($('#ikS b').textContent||'IK FAILED')+' at X '+(p.x*1000|0)+' Y '+(p.z*1000|0)+' Z '+(p.y*1000|0)};
+async function pick(o){if(held)throw 'gripper already holding '+held.userData.name;const p=o.position.clone();setGrip(0);await done();await mv(p.clone().setY(p.y+.2));await mv(p.clone().setY(p.y+.01));setGrip(1);await done();if(!held)throw 'grasp failed';await mv(p.clone().setY(p.y+.25))}
+async function place(p){if(!held)throw 'nothing in gripper';await mv(p.clone().setY(p.y+.2));await mv(p.clone().setY(p.y+.01));setGrip(0);await done();await mv(p.clone().setY(p.y+.25))}
+async function exec(t){let m;
+ if(/^(help|\?)/.test(t))return log('pick / place / move &lt;obj&gt; to left|right|front|back|center | on &lt;obj&gt; | at x y z; stack all; line up; swap X and Y; add a yellow book; remove X; move all books to table b; move X from table a to table b; move all to the other table / back to table A; clean up; scan; hover over obj; wave; rotate base 45; clear lines; show/hide trajectory; workspace on/off; top view; where is; status; speed N; payload N; wait N; open; close; home; run program. Chain with "then".');
+ if(/home/.test(t)){log('homing');return goHome()}
+ if(m=t.match(/wait\s*(\d+\.?\d*)/)){const e=Date.now()+m[1]*1000;while(Date.now()<e){await wait(30);if(estop||stopped)throw 'stop'}return}
+ if(m=t.match(/speed\s*(\d+)/)){sp=Math.max(1,Math.min(100,+m[1]));$('#sp').value=sp;$('#spv').textContent=sp+'%';return log('speed '+sp+'%')}
+ if(m=t.match(/payload\s*(\d+\.?\d*)/)){payload=Math.min(20,+m[1]);$('#pl').value=payload;$('#plv').textContent=payload;return log('payload '+payload+' kg')}
+ if(/status/.test(t))return log(mode+' | safety '+$('#sF').textContent+' | gripper '+Math.round(g*100)+'% | holding '+(held?held.userData.name:'nothing'));
+ if(/^(list|what|objects)/.test(t))return log(objs.map(o=>o.userData.name).join(', ')||'no objects');
+ if(/where/.test(t)){const o=findObj(t);if(!o)throw 'object not found';const p=o.position;return log(o.userData.name+': X '+(p.x*1000).toFixed(0)+' Y '+(p.z*1000).toFixed(0)+' Z '+(p.y*1000).toFixed(0)+' mm')}
+ if(/clear.*(line|traj|path|marker)|remove.*(line|traj|path)/.test(t)){clearLines();return log('lines cleared')}
+ if(/hide.*(traj|line|path)/.test(t)){tShow=false;return log('trajectory hidden')}
+ if(/show.*(traj|line|path)/.test(t)){tShow=true;return log('trajectory shown')}
+ if(/workspace/.test(t)){wsM.visible=/\b(on|show)\b/.test(t)&&!/\b(off|hide)\b/.test(t);return log('workspace '+(wsM.visible?'on':'off'))}
+ if(m=t.match(/\b(front|side|top|iso)\b.*view|view\s+(front|side|top|iso)/)){const v=(m[1]||m[2]).toUpperCase();view(v);return log('camera '+v)}
+ if(m=t.match(/\b(?:rotate|turn|set)\s+(?:joint\s*|j)?([1-6]|base|shoulder|elbow)\s*(?:to|by)?\s*(-?\d+\.?\d*)/)){const i=isNaN(m[1])?{base:0,shoulder:1,elbow:2}[m[1]]:m[1]-1,v=Math.max(LIM[i][0],Math.min(LIM[i][1],+m[2]));tq[i]=v;await done();return log(NM[i]+' = '+v+'°')}
+ if(/\b(wave|greet)\b/.test(t)){const s=tq.slice();for(const d of [25,-25,25,-25]){tq[0]=s[0]+d;await done()}tq.splice(0,6,...s);await done();return log('wave done')}
+ if(/hover|scan|inspect|look at/.test(t)){const L=/scan|inspect/.test(t)?objs.slice():[findObj(t)].filter(Boolean);if(!L.length)throw 'object not found';for(const o of L){log('over '+o.userData.name);await mv(o.position.clone().setY(o.position.y+.3))}return}
+ // Table A = +X (original), table B = -X. "all" commands move every object to free slots on the destination table.
+ if(/\b(add|spawn|create)\b/.test(t)){const k=Object.keys(TY).find(k=>TY[k].test(t));if(!k)throw 'which object? e.g. add a yellow book';const n=Math.min(6,+(t.match(/\b(\d+)\b/)||[0,1])[1]),c=PAL.map(p=>p[0]).find(c=>t.includes(c));for(let i=0;i<n;i++)spawn(k,c);return log('added '+n+' '+k)}
+ if(/\b(remove|delete|discard)\b/.test(t)){const L=/\b(all|every)\b/.test(t)?findAll(t):[findObj(t)].filter(Boolean);if(!L.length)throw 'object not found';for(const o of L){objs.splice(objs.indexOf(o),1);o.parent.remove(o);o.geometry.dispose();o.material.dispose();if(o===held)held=null;if(o===sel)sel=null}return log('removed '+L.length)}
+ if(m=t.match(/swap\s+(?:the\s+)?(.+?)\s+(?:and|with)\s+(?:the\s+)?(.+)/)){const A=findObj(m[1]),B=findObj(m[2]);if(!A||!B||A===B)throw 'need two different objects';if(held)throw 'gripper busy';const pa=A.position.clone(),pb=B.position.clone(),tmp=need(freeSlot(pa.x<0?-1:1,A.userData.h));log('swapping '+A.userData.name+' and '+B.userData.name);await pick(A);await place(tmp);await pick(B);await place(new THREE.Vector3(pa.x,pa.y-A.userData.h+B.userData.h,pa.z));await pick(A);await place(new THREE.Vector3(pb.x,pb.y-B.userData.h+A.userData.h,pb.z));return log('swap done')}
+ // Bulk move between tables A (+X) and B (-X): filters by type/colour words, optional "from table x", destination after "to".
+ if((BULKW.test(t)&&/\b(move|send|put|place|bring|take|transfer|carry|shift|clean|clear|tidy)\b/.test(t)&&!/stack|line|swap|scan|hover|where/.test(t))||/clean ?up|tidy/.test(t)){if(held)throw 'gripper busy';
+  const ti=t.search(/\s(?:to|onto|into)\s/),sub=ti<0?t:t.slice(0,ti),onA=objs.filter(o=>o.position.y>.3&&o.position.x>0).length,onB=objs.filter(o=>o.position.y>.3&&o.position.x<0).length,ss=sideTxt(sub);
+  let ds=ti<0?0:sideTxt(t.slice(ti));if(!ds)ds=ss?-ss:(onA>=onB?-1:1);
+  const list=findAll(sub).filter(o=>o.position.y>.3&&Math.sign(o.position.x)!==ds&&(ti<0||!ss||Math.sign(o.position.x)===ss));if(!list.length)return log('nothing to move');let n=0;
+  for(const o of list){const s=need(freeSlot(ds,o.userData.h));log('moving '+o.userData.name+' to table '+(ds<0?'B':'A'));await pick(o);await place(s);n++}
+  return log('moved '+n+' object'+(n>1?'s':'')+' to table '+(ds<0?'B':'A'))}
+ if(/stack (all|every|the objects|objects)/.test(t)){if(held)throw 'gripper busy';const base=objs[0];let top=base.position.y+base.userData.h;for(const o of objs.slice(1)){log('stacking '+o.userData.name);await pick(o);await place(new THREE.Vector3(base.position.x,top+o.userData.h,base.position.z));top+=2*o.userData.h}return log('stack complete')}
+ if(/line ?up|arrange/.test(t)){if(held)throw 'gripper busy';const zs=[-.3,-.1,.1,.3];for(let i=0;i<objs.length&&i<4;i++){log('placing '+objs[i].userData.name);await pick(objs[i]);await place(new THREE.Vector3(.95,TOP+objs[i].userData.h,zs[i]))}return log('line complete')}
+ if(/(^|\s)(open|release)\b/.test(t)&&!/pick|place|put/.test(t)){setGrip(0);await done();return log('gripper open')}
+ if(/(^|\s)(close|clamp)\b/.test(t)&&!/pick|place|put/.test(t)){setGrip(1);await done();return log('gripper closed')}
+ if(/run/.test(t)){log('running program');return run()}
+ const parts=t.split(/\s(?:to|in|into|on top of|onto|on|at|over)\s/),src=parts[0],dst=parts.slice(1).join(' ');
+ if(/\b(pick|grab|take|get|place|put|drop|stack|carry|bring)\b/.test(t)||(/\bmove\b/.test(t)&&findObj(src))){
+  let ob=findObj(src)||held;if(!ob)throw 'object not found';
+  if(ob!==held){log('picking '+ob.userData.name);await pick(ob)}
+  if(!dst&&!/place|put|drop|stack|bring|carry/.test(t))return log('holding '+ob.userData.name);
+  const h=ob.userData.h,c=dst.match(coordRe),z=ZN.find(k=>dst.includes(k)),side=sideOf(dst||t,ob);let p;
+  if(c)p=new THREE.Vector3(c[1]/1000,c[3]!=null?c[3]/1000:TOP+h,c[2]/1000);
+  else if(z)p=new THREE.Vector3(side*zone[z][0],TOP+h,zone[z][1]);
+  else{const b=findObj(dst);p=b&&b!==ob?new THREE.Vector3(b.position.x,b.position.y+b.userData.h+h,b.position.z):need(freeSlot(side,h))}
+  log('placing '+ob.userData.name);await place(p);return log('done')}
+ if(m=t.match(coordRe)){if(m[3]==null)throw 'need x y z';log('moving to target');return mv(new THREE.Vector3(m[1]/1000,m[3]/1000,m[2]/1000))}
+ log('<span class="wn">unknown command - type help</span>')}
+let cbusy=false;
+async function runCmd(raw){$('#cmd').value='';const text=raw.toLowerCase().trim();if(!text)return;log('&gt; '+raw.replace(/</g,'&lt;'));
+ if(/^stop/.test(text)){stopped=true;auto=false;return log('stopped')}
+ if(!enabled||estop)return log('<span class="bad">controller not ready</span>');if(cbusy)return log('<span class="wn">busy - wait or say stop</span>');
+ cbusy=true;stopped=false;if($('#ac2').checked)clearLines();try{for(const c of text.split(/\s*(?:;|\bthen\b)\s*/).map(s=>s.replace(/^and\s+|[,\s]+$/g,'')).filter(Boolean))await exec(c)}catch(x){log('<span class="bad">'+(typeof x==='string'?(x==='stop'?'aborted':x):'error')+'</span>')}cbusy=false}
+$('#cmd').onkeydown=e=>{if(e.key==='Enter')runCmd(e.target.value)};
+// ---------- safety ----------
+function safety(){if(estop)return['EMERGENCY STOP','bad'];const d=[];q.forEach((v,i)=>{if(Math.abs(v)>=LIM[i][1]-.5&&LIM[i][1]<180)d.push(1)});
+ const p=tcpPos(new THREE.Vector3()),el=j3.getWorldPosition(new THREE.Vector3());
+ if(p.y<.03||el.y<.05||(Math.hypot(p.x,p.z)<.2&&p.y<.9))return['COLLISION WARNING','bad'];if(d.length)return['JOINT LIMIT','wn'];if(p.distanceTo(SH)>1.15)return['WORKSPACE LIMIT','wn'];return['CLEAR','ok']}
+$('#estop').onclick=()=>{estop=true;stopped=true;auto=false;tq.splice(0,6,...q);vel.fill(0);$('#warn').style.display='block';$('#warn').textContent='EMERGENCY STOP ACTIVE - MOTION DISABLED';$('#cReady').textContent='E-STOP';$('#cReady').className='bad';$('#cServo').textContent='SERVO OFF';$('#cServo').className='bad';$('#sS').textContent='OFF'};
+$('#rst').onclick=()=>{if(!estop)return;estop=false;stopped=false;tg=g;$('#warn').style.display='none';$('#cReady').textContent='SYSTEM READY';$('#cReady').className='';$('#cServo').textContent='SERVO ONLINE';$('#cServo').className='';$('#sS').textContent='ONLINE'};
+// ---------- main loop ----------
+let last=performance.now(),fc=0,ft=last,n=0,lp=new THREE.Vector3(1e3,0,0);
+function step(dt){tq[3]=tq[4]=tq[5]=0;if(!estop&&enabled||!enabled&&boot2){const vmax=sp*1.8;for(let i=0;i<6;i++){const err=tq[i]-q[i],des=Math.max(-vmax,Math.min(vmax,err*dec)),dv=Math.max(-acc*dt,Math.min(acc*dt,des-vel[i]));vel[i]+=dv;q[i]+=vel[i]*dt;if(Math.abs(err)<.05&&Math.abs(vel[i])<2){q[i]=tq[i];vel[i]=0}}
+  g+=Math.max(-1.6*dt,Math.min(1.6*dt,tg-g))}
+ applyQ(q);fing[0].position.x=-(.05-.04*g);fing[1].position.x=.05-.04*g;
+ const p=tcpPos(new THREE.Vector3());
+ if(!held&&g>.35&&tg>.35){let b=null,bd=.13;for(const o of objs){const d=o.getWorldPosition(new THREE.Vector3()).distanceTo(p);if(d<bd){bd=d;b=o}}if(b){held=b;tcp.attach(b);b.userData.fall=false}}
+ if(held&&tg<.35){scene.attach(held);held.userData.fall=true;held=null}
+ for(const o of objs)if(o.userData.fall){const on=Math.abs(Math.abs(o.position.x)-.8)<.35&&Math.abs(o.position.z)<.5&&o.position.y>.3;let base=on?TOP:0;for(const s of objs)if(s!==o&&s!==held&&!s.userData.fall&&Math.hypot(s.position.x-o.position.x,s.position.z-o.position.z)<.06&&s.position.y<o.position.y)base=Math.max(base,s.position.y+s.userData.h);const rest=base+o.userData.h;o.position.y-=dt*1.5;if(o.position.y<=rest){o.position.y=rest;o.userData.fall=false}}
+ if(p.distanceTo(lp)>.004&&(Math.max(...vel.map(Math.abs))>1)){lp.copy(p);if(tc<TN){tp.set(p.toArray(),tc*3);tc++;tg2.setDrawRange(0,tc);tg2.attributes.position.needsUpdate=true}}
+ traj.visible=tShow;if(tl.visible){tl.geometry.setFromPoints([p,tm.position])}}
+let boot2=false;
+function loop(t){requestAnimationFrame(loop);const dt=Math.min((t-last)/1000,.05);last=t;step(dt);controls.update();renderer.render(scene,camera);fc++;if(t-ft>500){fps=fc*1000/(t-ft);fc=0;ft=t}
+ if(++n%3)return;const p=tcpPos(new THREE.Vector3()),e=new THREE.Euler().setFromQuaternion(tcp.getWorldQuaternion(new THREE.Quaternion()),'ZYX'),[X,Y,Z]=w2d(p);
+ q.forEach((v,i)=>{$('#tj'+i).textContent=v.toFixed(1)+'°';$('#jv'+i).textContent=v.toFixed(1)+'°';$('#jb'+i).style.left=((v-LIM[i][0])/(LIM[i][1]-LIM[i][0])*100)+'%';const s=$('#js'+i);if(document.activeElement!==s)s.value=tq[i]});
+ $('#teX').textContent=X.toFixed(1)+' mm';$('#teY').textContent=Y.toFixed(1)+' mm';$('#teZ').textContent=Z.toFixed(1)+' mm';$('#teROLL').textContent=(e.x/D).toFixed(1)+'°';$('#tePITCH').textContent=(e.y/D).toFixed(1)+'°';$('#teYAW').textContent=(e.z/D).toFixed(1)+'°';$('#gv').textContent=Math.round(g*100)+'%';
+ const[s,c]=safety();$('#sF').textContent=s;$('#sF').className=c;$('#cSafe').textContent='SAFETY '+(s==='CLEAR'?'CLEAR':s);$('#cSafe').className=c;if(c==='bad'&&!estop){$('#warn').style.display='block';$('#warn').textContent='COLLISION WARNING'}else if(!estop)$('#warn').style.display='none';
+ $('#fps').textContent=fps.toFixed(0);$('#sM').textContent=mode;$('#sP').textContent=running?'RUNNING':paused?'PAUSED':'IDLE';$('#sC').textContent=cycles;document.querySelectorAll('#modes .b').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+ if(tm.visible)$('#dist').textContent=(p.distanceTo(tm.position)*1000).toFixed(1)+' mm';
+ const r=Math.hypot(p.x,p.z),m=payload+(held?.2:0),T=[Math.abs(vel[0])*.04+m*.3,(15+m)*9.81*(r+.1)*.45,(8+m)*9.81*Math.max(.05,r-.1)*.4,m*.4+Math.abs(vel[3])*.01,m*.9+2,m*.1+1];
+ T.forEach((v,i)=>$('#tt'+i).textContent=v.toFixed(1)+' Nm / '+(30+i*1.5+v*.04).toFixed(0)+'°C / '+Math.abs(vel[i]).toFixed(0)+'°/s');
+ const sel2=sel?sel.getWorldPosition(new THREE.Vector3()):null;$('#sel').innerHTML=sel2?`<span>${sel.userData.name}</span><b>${w2d(sel2).map(v=>v.toFixed(0)).join(', ')}</b>`:'<span>SELECTED</span><b>click object</b>'}
+requestAnimationFrame(loop);
+// ---------- boot + startup animation ----------
+const L=['INITIALIZING CONTROLLER','LOADING ROBOT MODEL','CALIBRATING AXES','SAFETY CHECK','SYSTEM READY'];$('#boot').innerHTML=L.map(l=>`<div>${l}</div>`).join('');
+(async()=>{for(const d of $('#boot').children){d.classList.add('k');await wait(450)}boot2=true;$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),700);
+ sp=60;[[50,-50,80,0,0,0],[-50,-30,30,0,0,0],HOME].forEach(a=>a);for(const a of [[50,-50,80,0,0,0],[-50,-30,30,0,0,0],HOME]){a.forEach((v,i)=>tq[i]=v);await done()}
+ sp=40;boot2=false;enabled=true})();
+// ================= 3-DOF / 2-LINK CONFIGURATION: hide unused wrist joints J4-J6 in the UI =================
+for(let i=3;i<6;i++)['#js','#tj','#tt'].forEach(p=>{const e=$(p+i);if(e)e.parentElement.style.display='none'});
+// ================= REMOTE CONTROLLER (controller.html via relay.js) =================
+// Protocol in:  {t:"joy",seq,ts,x,y,z,wrist,grip,speed} {t:"estop"} {t:"estop_reset"} {t:"cmd",text}
+// Mapping (3-DOF arm): X -> J1 base, Y -> J2 shoulder, Z lever = ELBOW -> J3 (all velocity), grip 0-100 -> 0-1. wrist field is ignored.
+(function(){
+ const WSU='ws://'+location.hostname+':8765',el=$('#cWs'),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),num=v=>Number.isFinite(+v)?+v:0;
+ const rv={x:0,y:0,z:0,s:60,t:0};let ws=null,timer=0,delay=1000,armed=false,estopAt=0,last=null,lastS=null;
+ const status=(t,c)=>{el.textContent='CONTROLLER '+t;el.style.color=c};
+ const say=t=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'log',text:t}))};
+ const stopMotion=()=>{rv.x=rv.y=rv.z=0};
+ function joy(m){
+  const x=cl(num(m.x),-1,1),y=cl(num(m.y),-1,1),z=cl(num(m.z),-1,1),w=Math.round(cl(num(m.wrist),LIM[3][0],LIM[3][1])),g=cl(num(m.grip),0,100),s=cl(num(m.speed)||60,1,100);
+  if(enabled&&!estop){if(lastS!==null&&s!==lastS){sp=s;$('#sp').value=s;$('#spv').textContent=s+'%'}lastS=s}   // phone speed slider now sets the simulator speed (also used by commands and programs)
+  // blocked: simulator still initialising, e-stop active, or a command/program owns the robot
+  if(!enabled||estop||cbusy||running){stopMotion();armed=false;last={w,g};return}
+  if(!armed){if(!x&&!y&&!z)armed=true;else return}   // after init / reset / command: wait for a neutral frame first
+  rv.x=x;rv.y=y;rv.z=z;rv.s=s;rv.t=performance.now();
+  if(last&&g!==last.g)setGrip(g/100)   // apply grip only when the phone changed it
+  last={w,g};
+ }
+ function cmd(t){
+  if(typeof t!=='string')return;t=t.trim().slice(0,200);if(!t)return;
+  if(!enabled||estop){say('not ready');return}
+  Promise.resolve(runCmd(t)).then(()=>say('processed: '+t)).catch(()=>say('failed: '+t));
+ }
+ function onMsg(d){
+  if(typeof d!=='string')return;let m;try{m=JSON.parse(d)}catch(e){return}
+  if(!m||typeof m!=='object')return;
+  if(m.t==='joy')joy(m);
+  else if(m.t==='estop'){stopMotion();if(!estop)$('#estop').click();estopAt=performance.now();say('E-STOP active')}
+  else if(m.t==='estop_reset'){   // deliberate reset: only while stopped, not within 1 s of the stop, then require neutral sticks
+   if(!estop)return;if(performance.now()-estopAt<1000){say('reset ignored (too soon)');return}
+   armed=false;last=null;$('#rst').click();say('safety reset - sticks to neutral')}
+  else if(m.t==='cmd')cmd(m.text);
+ }
+ function retry(){clearTimeout(timer);timer=setTimeout(connect,delay);delay=Math.min(delay*1.5,5000)}
+ function connect(){
+  if(location.protocol!=='http:'||!location.hostname){status('N/A - open via http://laptop-ip:8765','#ffa726');return}
+  status('CONNECTING','#ffa726');let w;
+  try{w=ws=new WebSocket(WSU)}catch(e){status('ERROR','#ff3b3b');retry();return}
+  w.onopen=()=>{delay=1000;armed=false;last=null;lastS=null;status('ONLINE','#35e08a')};
+  w.onmessage=e=>onMsg(e.data);
+  w.onerror=()=>{};
+  w.onclose=()=>{if(ws!==w)return;ws=null;stopMotion();armed=false;status('OFFLINE - retrying','#ff3b3b');retry()};
+ }
+ // 30 Hz integrator: velocity -> joint targets. Existing planner (speed/accel/decel) then moves q toward tq.
+ let tp=performance.now(),wasE=false;
+ setInterval(()=>{
+  const now=performance.now(),dt=Math.min((now-tp)/1000,.1);tp=now;
+  if(estop&&!wasE){estopAt=now;stopMotion()}wasE=estop;
+  if(!enabled||estop||cbusy||running||now-rv.t>300){stopMotion();return}   // dead-man: stale frames stop motion
+  const v=sp*1.8,d=[rv.x*v*dt,rv.y*v*dt,-rv.z*v*dt];            // speed = simulator speed setting, which the phone slider sets
+  d.forEach((dq,i)=>{if(dq)tq[i]=cl(tq[i]+dq,Math.max(LIM[i][0],q[i]-12),Math.min(LIM[i][1],q[i]+12))});
+ },33);
+ connect();
+})();
+</script></body></html>

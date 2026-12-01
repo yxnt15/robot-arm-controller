@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>CTRL-X6 Mobile Controller</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#070b14;--card:#0d1626;--ln:#16304a;--cy:#00e5ff;--bl:#2f6bff;--dim:#6f87a3;--c:#ffb020;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+body{margin:0 auto;max-width:480px;background:var(--bg);color:#cfe3f5;font:12px/1.3 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+#app{display:flex;flex-direction:column;gap:10px;padding:14px 16px 0}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:12px 14px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.hd b:first-child{font-size:11px;color:var(--dim);letter-spacing:.08em}.hd b:last-child{color:var(--cy);font-size:13px}
+#top{display:flex;justify-content:space-between;align-items:center}#top h1{margin:0;font-size:20px;color:var(--cy);letter-spacing:.04em}#top small{font-size:9px;color:var(--dim)}
+.rt{display:flex;gap:8px;align-items:center}
+#chip{display:flex;gap:6px;align-items:center;padding:6px 10px;border-radius:99px;border:1px solid var(--c);background:#ffffff0d;color:var(--c);font-weight:700;font-size:10px}
+#chip i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c)}
+.seg{display:flex;padding:3px;border:1px solid var(--ln);border-radius:99px;background:#0a1424}.seg button{border:0;background:none;color:var(--dim);font:700 10px inherit;padding:4px 10px;border-radius:99px}.seg button.on{background:var(--bl);color:#fff}
+.jrow{display:grid;grid-template-columns:1fr 46px;gap:12px}.jl{display:flex;flex-direction:column;gap:10px}
+.jwrap{position:relative;aspect-ratio:1;width:100%;max-width:320px;margin:0 auto}
+#jbase{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#0b1a2c,#0a1424 70%);border:2px solid #00e5ff8c;box-shadow:0 0 24px #00e5ff40,inset 0 0 30px #00e5ff14;touch-action:none;transition:box-shadow .2s}
+#jbase.on{box-shadow:0 0 38px #00e5ff99,inset 0 0 36px #00e5ff26}
+.ring{position:absolute;border-radius:50%;border:1px solid #1b6f8a;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+.ax{position:absolute;background:#1d4a63;pointer-events:none}.lb{position:absolute;font-size:10px;font-weight:700;color:var(--dim);pointer-events:none}
+#vec{position:absolute;left:50%;top:50%;height:2px;background:#00e5ff80;transform-origin:0 50%;pointer-events:none;width:0}
+#knob{position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;border-radius:50%;background:#0b3a52;border:3px solid var(--cy);box-shadow:0 0 22px #00e5ffb3;pointer-events:none}
+#knob::after{content:"";position:absolute;inset:30%;border-radius:50%;background:var(--cy);box-shadow:0 0 12px var(--cy)}
+.bar{position:relative;height:6px;background:var(--ln);border-radius:3px}.bar i{position:absolute;background:var(--cy);border-radius:3px}
+.zc{display:flex;flex-direction:column;align-items:center;gap:6px}.zc b{font-size:11px;color:var(--dim)}.zc span{color:var(--cy);font-weight:700;font-size:11px}
+#zt{position:relative;width:46px;flex:1;min-height:220px;background:#0a1424;border:1px solid var(--ln);border-radius:23px;touch-action:none;overflow:hidden}
+#zf{position:absolute;left:0;right:0;background:#00e5ff40}#zh{position:absolute;left:0;right:0;height:26px;border-radius:13px;background:var(--cy);box-shadow:0 0 12px #00e5ffb3}
+.ro{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ro div{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:8px 4px;text-align:center}.ro small{display:block;font-size:9px;color:var(--dim);font-weight:600}.ro b{font-size:15px;color:var(--cy);font-variant-numeric:tabular-nums}
+.sl{position:relative;height:28px;touch-action:none}.tr,.fl{position:absolute;top:11px;height:6px;border-radius:3px}.tr{left:0;right:0;background:var(--ln)}.fl{background:var(--bl)}
+.hd2{position:absolute;top:0;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#fff;border:3px solid var(--cy);box-shadow:0 0 10px #00e5ff99}
+.rg{display:flex;justify-content:space-between;font-size:9px;color:var(--dim);margin-top:4px}
+.two{display:flex;gap:10px}.btn{flex:1;padding:14px 0;border-radius:12px;font:700 14px inherit;border:2px solid var(--cy);background:#0b2a3d;color:var(--cy)}.btn:active{transform:scale(.97)}.btn.b2{background:var(--bl);border-color:var(--bl);color:#fff;box-shadow:0 0 12px #2f6bff99}
+#chips{display:flex;flex-wrap:wrap;gap:8px}#chips button,#go{padding:8px 12px;border-radius:99px;border:1px solid #00e5ff99;background:#0b2a3d;color:var(--cy);font:700 10px inherit}#chips button:active{background:#0e4660}
+#cmdf{display:flex;gap:8px;margin-top:10px}#cmdf input,#wsu{flex:1;min-width:0;background:#060a10;border:1px solid #28405a;border-radius:10px;color:#cfe3f5;font:12px inherit;padding:8px;-webkit-user-select:text;user-select:text}
+#live{display:none;gap:8px;margin-top:8px}.tg{font-size:9px;color:var(--c);font-weight:500}
+#toast{min-height:16px;font-size:10px;color:var(--dim);text-align:center}
+#es{position:sticky;bottom:0;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 30%)}
+#es button{width:100%;padding:18px 0;border-radius:14px;border:1px solid #ff6b6b;background:#c4161c;color:#fff;font:700 16px inherit;letter-spacing:.15em;box-shadow:0 0 16px #ff3b3b99}
+#eb{display:none;text-align:center;padding:8px;border-radius:12px;background:#c4161c;color:#fff;font-weight:700;letter-spacing:.1em}
+body.es #eb{display:block}body.es .jrow,body.es .sl,body.es .two,body.es #chips{opacity:.35;pointer-events:none}body.es #es button{background:#1b6f2a;border-color:#35e08a;box-shadow:0 0 16px #35e08a80}
+</style></head><body><div id="app">
+<div id="top"><div><h1>CTRL-X6</h1><small>3-DOF / 2-LINK ARM CONTROLLER</small></div>
+<div class="rt"><div id="chip"><i></i><span>SIMULATION</span></div><div class="seg"><button id="mSim" class="on">SIM</button><button id="mLive">LIVE</button></div></div></div>
+<div id="live"><input id="wsu" value="ws://192.168.1.10:8765" autocapitalize="off" autocorrect="off"><button id="go">CONNECT</button></div>
+<div id="eb">EMERGENCY STOP ACTIVE</div>
+<div class="card"><div class="jrow"><div class="jl">
+<div class="jwrap"><div id="jbase"><div class="ring" style="width:72%;height:72%"></div><div class="ring" style="width:44%;height:44%"></div><div class="ax" style="left:4%;right:4%;top:50%;height:1px"></div><div class="ax" style="top:4%;bottom:4%;left:50%;width:1px"></div>
+<span class="lb" style="top:5%;left:50%;transform:translateX(-50%)">+Y</span><span class="lb" style="bottom:5%;left:50%;transform:translateX(-50%)">-Y</span><span class="lb" style="left:6%;top:50%;transform:translateY(-50%)">-X</span><span class="lb" style="right:6%;top:50%;transform:translateY(-50%)">+X</span>
+<div id="vec"></div><div id="knob"></div></div></div>
+<div class="bar"><i id="xf" style="top:0;bottom:0"></i></div></div>
+<div class="zc"><b>ELBOW</b><div id="zt"><div id="zf"></div><div id="zh"></div></div><span id="zv">+0.00</span></div></div></div>
+<div class="ro"><div><small>BASE X</small><b id="rx">+0.00</b></div><div><small>SHOULDER Y</small><b id="ry">+0.00</b></div><div><small>ELBOW</small><b id="rz">+0.00</b></div></div>
+<div id="toast">SIM TCP -</div>
+<div class="card"><div class="hd"><b>GRIPPER</b><b id="gv">OPEN 0%</b></div><div class="two"><button class="btn" id="gO">OPEN</button><button class="btn b2" id="gC">CLOSE</button></div></div>
+<div class="card"><div class="hd"><b>SPEED</b><b id="sv">60%</b></div><div class="sl" id="sp"><div class="tr"></div><div class="fl"></div><div class="hd2"></div></div></div>
+<div class="card"><div class="hd"><b>AI COMMANDS</b><span class="tg">LOCAL DEMO - RULE BASED</span></div><div id="chips"></div><form id="cmdf"><input id="cmdi" placeholder="Type a command..." autocapitalize="off"><button id="go2" class="btn" style="flex:0 0 70px;padding:8px 0;font-size:11px">SEND</button></form></div>
+<div id="es"><button id="eb2"><span id="est">EMERGENCY STOP</span></button></div>
+</div>
+<script>
+/* CTRL-X6 mobile controller (3-DOF / 2-LINK: joystick X=base J1, Y=shoulder J2, ELBOW lever=J3, gripper). z field = elbow velocity; wrist is sent as 0 and ignored. Separate module: talks to the robot app only through messages.
+   Protocol (JSON):  {t:"joy",seq,ts,x,y,z,wrist,grip,speed}   x,y,z in -1..+1 (velocity), wrist in deg, grip 0..100, speed 1..100
+                     {t:"cmd",text}  {t:"estop"}  {t:"estop_reset"}  {t:"hello"}   <- replies: {t:"ack"|"log",text} */
+const $=s=>document.querySelector(s),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fx=(v,n=2)=>(v>=0?'+':'')+v.toFixed(n),vib=p=>navigator.vibrate&&navigator.vibrate(p);
+const S={x:0,y:0,z:0,wrist:0,grip:0,speed:60,estop:false,mode:'SIM'};
+/* ---------- connection chip + toast ---------- */
+const ST={sim:['SIMULATION','#ffb020'],connecting:['CONNECTING','#2f6bff'],online:['ONLINE','#35e08a'],offline:['OFFLINE','#ff3b3b']};
+function setConn(k){$('#chip span').textContent=ST[k][0];$('#chip').style.setProperty('--c',ST[k][1])}
+let tt;function toast(s){const t=$('#toast');t.textContent=s;t.style.color='#00e5ff';clearTimeout(tt);tt=setTimeout(()=>t.style.color='',1200)}
+/* ---------- joystick ---------- */
+const base=$('#jbase'),knob=$('#knob'),vec=$('#vec');let R=1,cx=0,cy=0,kx=0,ky=0,pid=null,sprg=0;
+const geom=()=>{const r=base.getBoundingClientRect();R=r.width/2-knob.offsetWidth/2-4;cx=r.left+r.width/2;cy=r.top+r.height/2};
+function drawJ(){knob.style.transform=`translate(-50%,-50%) translate(${kx}px,${ky}px)`;const l=Math.hypot(kx,ky);vec.style.width=l+'px';vec.style.transform=`rotate(${Math.atan2(ky,kx)}rad)`;
+ let nx=kx/R,ny=-ky/R;if(Math.hypot(nx,ny)<.05)nx=ny=0;S.x=+nx.toFixed(3);S.y=+ny.toFixed(3);$('#rx').textContent=fx(S.x);$('#ry').textContent=fx(S.y);
+ const xf=$('#xf');xf.style.left=50+Math.min(0,S.x)*50+'%';xf.style.width=Math.abs(S.x)*50+'%'}
+function mvJ(e){let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}kx=dx;ky=dy;drawJ()}
+base.addEventListener('pointerdown',e=>{if(S.estop)return;cancelAnimationFrame(sprg);pid=e.pointerId;base.setPointerCapture(pid);geom();base.classList.add('on');mvJ(e)});
+base.addEventListener('pointermove',e=>{if(e.pointerId===pid)mvJ(e)});
+['pointerup','pointercancel'].forEach(t=>base.addEventListener(t,e=>{if(e.pointerId!==pid)return;pid=null;base.classList.remove('on');springJ()}));
+function springJ(){kx*=.75;ky*=.75;if(Math.hypot(kx,ky)<.5)kx=ky=0;drawJ();if(kx||ky)sprg=requestAnimationFrame(springJ)}
+/* ---------- Z lever (spring return, velocity input) ---------- */
+const zt=$('#zt'),zh=$('#zh'),zf=$('#zf');let zid=null,zsp=0;
+function drawZ(){const f=(1-S.z)/2;zh.style.top=`calc(${f*100}% - ${f*26}px)`;const c=50;zf.style.top=(S.z>=0?50-S.z*50:50)+'%';zf.style.height=Math.abs(S.z)*50+'%';$('#zv').textContent=fx(S.z);$('#rz').textContent=fx(S.z)}
+function mvZ(e){const r=zt.getBoundingClientRect();let z=clamp(1-2*(e.clientY-r.top)/r.height,-1,1);S.z=Math.abs(z)<.05?0:+z.toFixed(3);drawZ()}
+zt.addEventListener('pointerdown',e=>{if(S.estop)return;cancelAnimationFrame(zsp);zid=e.pointerId;zt.setPointerCapture(zid);mvZ(e)});
+zt.addEventListener('pointermove',e=>{if(e.pointerId===zid)mvZ(e)});
+['pointerup','pointercancel'].forEach(t=>zt.addEventListener(t,e=>{if(e.pointerId!==zid)return;zid=null;(function f(){S.z*=.75;if(Math.abs(S.z)<.01)S.z=0;drawZ();if(S.z)zsp=requestAnimationFrame(f)})()}));
+/* ---------- horizontal sliders (wrist, speed) ---------- */
+function hs(el,min,max,v0,cf,cb){const fl=el.querySelector('.fl'),h=el.querySelector('.hd2');let id=null;
+ const set=v=>{const f=(v-min)/(max-min),a=Math.min(f,cf),b=Math.max(f,cf);h.style.left=f*100+'%';fl.style.left=a*100+'%';fl.style.width=(b-a)*100+'%'};
+ const mv=e=>{if(S.estop)return;const r=el.getBoundingClientRect();let v=Math.round(min+clamp((e.clientX-r.left)/r.width,0,1)*(max-min));if(cf===.5&&Math.abs(v)<4)v=0;set(v);cb(v)};
+ el.addEventListener('pointerdown',e=>{id=e.pointerId;el.setPointerCapture(id);mv(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>id=null));set(v0)}
+hs($('#sp'),1,100,60,0,v=>{S.speed=v;$('#sv').textContent=v+'%'});
+/* ---------- gripper ---------- */
+let gt=0;function gripTo(t){if(S.estop)return;vib(15);const s=S.grip,t0=performance.now();cancelAnimationFrame(gt);(function f(n){const k=clamp((n-t0)/400,0,1);S.grip=Math.round(s+(t-s)*k);$('#gv').textContent=(S.grip<=0?'OPEN ':S.grip>=100?'CLOSED ':'')+S.grip+'%';if(k<1)gt=requestAnimationFrame(f)})(t0)}
+$('#gO').onclick=()=>gripTo(0);$('#gC').onclick=()=>gripTo(100);
+/* ---------- transports (swap SIM for WebSocket without touching the UI) ---------- */
+const ja=[0,-20,50],JL=[180,100,135];
+const Sim={send(m){if(m.t==='joy'){const k=m.speed/100*180/30;ja[0]=clamp(ja[0]+m.x*k,-JL[0],JL[0]);ja[1]=clamp(ja[1]+m.y*k,-JL[1],JL[1]);ja[2]=clamp(ja[2]-m.z*k,-JL[2],JL[2]);toast(`SIM  J1 ${ja[0].toFixed(0)}°  J2 ${ja[1].toFixed(0)}°  J3 ${ja[2].toFixed(0)}°`)}
+ else if(m.t==='cmd')toast('SIM ack: '+m.text);else if(m.t==='estop')toast('SIM: E-STOP sent')},close(){}};
+const WSX={ws:null,t:0,open(u){this.close();setConn('connecting');try{const w=this.ws=new WebSocket(u);
+ w.onopen=()=>{setConn('online');w.send(JSON.stringify({t:'hello',client:'ctrl-x6-mobile',v:1}))};
+ w.onclose=()=>{if(this.ws!==w)return;setConn('offline');if(S.mode==='LIVE')this.t=setTimeout(()=>this.open(u),2000)};w.onerror=()=>w.close();
+ w.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.text)toast(m.text)}catch(x){}}}catch(x){setConn('offline')}},
+ close(){clearTimeout(this.t);const w=this.ws;this.ws=null;if(w)w.close()},send(m){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))}};
+let T=Sim;const send=m=>T.send(m);
+function mode(m){S.mode=m;$('#mSim').classList.toggle('on',m==='SIM');$('#mLive').classList.toggle('on',m==='LIVE');$('#live').style.display=m==='LIVE'?'flex':'none';
+ if(m==='SIM'){WSX.close();T=Sim;setConn('sim')}else{T=WSX;setConn('offline')}}
+$('#mSim').onclick=()=>mode('SIM');$('#mLive').onclick=()=>mode('LIVE');$('#go').onclick=()=>WSX.open($('#wsu').value.trim());
+/* ---------- AI command buttons ---------- */
+const CMDS=[['HOME','go home'],['PICK RED BOX','pick the red box'],['MOVE ALL TO TABLE B','move all objects to the other table'],['SCAN TABLE','scan the table'],['WAVE','wave'],['STACK ALL','stack all objects'],['SWAP BOX / CYLINDER','swap the red box and the yellow cylinder'],['CLEAR LINES','clear lines'],['OPEN GRIPPER','open gripper'],['CLOSE GRIPPER','close gripper']];
+CMDS.forEach(([l,c])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>cmd(c);$('#chips').append(b)});
+function cmd(text){if(S.estop||!text)return;vib(12);send({t:'cmd',text});if(S.mode==='LIVE'&&T===WSX&&(!WSX.ws||WSX.ws.readyState!==1))toast('not connected')}
+$('#cmdf').onsubmit=e=>{e.preventDefault();cmd($('#cmdi').value.trim());$('#cmdi').value=''};
+/* ---------- emergency stop ---------- */
+$('#eb2').onclick=()=>{S.estop=!S.estop;document.body.classList.toggle('es',S.estop);$('#est').textContent=S.estop?'RESET SAFETY':'EMERGENCY STOP';vib([60,40,60]);
+ if(S.estop){kx=ky=0;drawJ();S.z=0;drawZ();send({t:'estop'})}else send({t:'estop_reset'})};
+/* ---------- 30 Hz command loop: continuous while active, one zero frame on release, 1 Hz heartbeat ---------- */
+let seq=0,tick=0,lk='';setInterval(()=>{tick++;const m={t:'joy',x:S.x,y:S.y,z:S.z,wrist:S.wrist,grip:S.grip,speed:S.speed},k=JSON.stringify(m),active=S.x||S.y||S.z;
+ if(!S.estop&&(active||k!==lk||tick%30===0)){m.seq=++seq;m.ts=Date.now();send(m);lk=k}},33);
+addEventListener('resize',geom);geom();drawJ();drawZ();setConn('sim');try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}
+</script></body></html>
